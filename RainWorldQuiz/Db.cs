@@ -1,15 +1,28 @@
+using System;
 using System.Configuration;
-using Microsoft.Data.SqlClient;
+using System.IO;
+using Microsoft.Data.Sqlite;
 
 namespace RainWorldQuiz
 {
     /// <summary>
-    /// Простой доступ к БД MS SQL Server.
-    /// Строка подключения берётся из App.config (appSettings: "DbConnection"),
-    /// если её нет — используется значение по умолчанию для LocalDB.
+    /// Простой доступ к локальной базе SQLite (Microsoft.Data.Sqlite).
+    /// Файл базы RainWorldQuiz.db создаётся автоматически рядом с .exe
+    /// при первом запуске программы.
+    /// Строку подключения можно переопределить в App.config (appSettings: "DbConnection").
     /// </summary>
     internal static class Db
     {
+        /// <summary>Полный путь к файлу базы RainWorldQuiz.db (рядом с исполняемым файлом).</summary>
+        public static string DatabasePath
+        {
+            get
+            {
+                string dir = AppDomain.CurrentDomain.BaseDirectory; // папка, где лежит .exe
+                return Path.Combine(dir, "RainWorldQuiz.db");
+            }
+        }
+
         public static string ConnectionString
         {
             get
@@ -21,25 +34,29 @@ namespace RainWorldQuiz
                 }
                 catch { /* если App.config отсутствует — берём дефолт */ }
 
-                return @"Server=(localdb)\MSSQLLocalDB;Database=RainWorldQuizDb;Trusted_Connection=True;";
+                // По умолчанию — файл RainWorldQuiz.db рядом с .exe
+                return new SqliteConnectionStringBuilder
+                {
+                    DataSource = DatabasePath,
+                    Mode = SqliteOpenMode.ReadWriteCreate   // файл создастся сам, если его нет
+                }.ToString();
             }
         }
 
-        /// <summary>Создаёт таблицы, если их ещё нет. Безопасно вызывать многократно.</summary>
+        /// <summary>Создаёт таблицу Users, если её ещё нет. Безопасно вызывать многократно.</summary>
         public static void EnsureDatabase()
         {
             const string sql = @"
-IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
-CREATE TABLE dbo.Users
+CREATE TABLE IF NOT EXISTS Users
 (
-    Id          INT IDENTITY(1,1) PRIMARY KEY,
-    Name        NVARCHAR(100) NOT NULL,
-    CharacterId INT           NULL,
-    CreatedAt   DATETIME2     NOT NULL DEFAULT SYSUTCDATETIME()
+    Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name        TEXT    NOT NULL,
+    CharacterId INTEGER NULL,
+    CreatedAt   TEXT    NOT NULL DEFAULT (datetime('now'))
 );";
 
-            using (var conn = new SqlConnection(ConnectionString))
-            using (var cmd = new SqlCommand(sql, conn))
+            using (var conn = new SqliteConnection(ConnectionString))
+            using (var cmd = new SqliteCommand(sql, conn))
             {
                 conn.Open();
                 cmd.ExecuteNonQuery();
@@ -49,12 +66,12 @@ CREATE TABLE dbo.Users
         /// <summary>Сохраняет имя пользователя, возвращает Id новой записи.</summary>
         public static int SaveUser(string name)
         {
-            const string sql = @"INSERT INTO dbo.Users (Name) OUTPUT INSERTED.Id VALUES (@Name);";
+            const string sql = @"INSERT INTO Users (Name) VALUES ($Name); SELECT last_insert_rowid();";
 
-            using (var conn = new SqlConnection(ConnectionString))
-            using (var cmd = new SqlCommand(sql, conn))
+            using (var conn = new SqliteConnection(ConnectionString))
+            using (var cmd = new SqliteCommand(sql, conn))
             {
-                cmd.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = name;
+                cmd.Parameters.AddWithValue("$Name", name);
                 conn.Open();
                 object res = cmd.ExecuteScalar();
                 return Convert.ToInt32(res);
@@ -64,13 +81,13 @@ CREATE TABLE dbo.Users
         /// <summary>Записывает итогового персонажа теста в строку пользователя.</summary>
         public static void UpdateUserCharacter(int userId, int characterId)
         {
-            const string sql = @"UPDATE dbo.Users SET CharacterId = @CharacterId WHERE Id = @Id;";
+            const string sql = @"UPDATE Users SET CharacterId = $CharacterId WHERE Id = $Id;";
 
-            using (var conn = new SqlConnection(ConnectionString))
-            using (var cmd = new SqlCommand(sql, conn))
+            using (var conn = new SqliteConnection(ConnectionString))
+            using (var cmd = new SqliteCommand(sql, conn))
             {
-                cmd.Parameters.Add("@CharacterId", SqlDbType.Int).Value = characterId;
-                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = userId;
+                cmd.Parameters.AddWithValue("$CharacterId", characterId);
+                cmd.Parameters.AddWithValue("$Id", userId);
                 conn.Open();
                 cmd.ExecuteNonQuery();
             }
