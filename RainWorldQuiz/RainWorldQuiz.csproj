@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RainWorldQuiz</RootNamespace>
+    <AssemblyName>RainWorldQuiz</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Клиент SQL Server (обычная MS SQL Server / Express / LocalDB) -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+  </ItemGroup>
+
+</Project>
