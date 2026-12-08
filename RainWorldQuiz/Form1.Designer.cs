@@ -48,7 +48,8 @@ namespace RainWorldQuiz
             //
             // Плашка чуть темнее фона формы, чтобы заголовок был виден на светло-оранжевом фоне
             this.pnlHeader.BackColor = Color.FromArgb(255, 190, 120);
-            this.pnlHeader.Controls.Add(this.lblTitle);
+            // lblTitle добавляем ПОСЛЕ задания размера панели — иначе Dock=Top
+            // схлопнет её высоту до высоты лейбла (баг с авто-раскладкой)
             this.pnlHeader.Location = new Point(150, 40);
             this.pnlHeader.Name = "pnlHeader";
             this.pnlHeader.Size = new Size(380, 64);
@@ -102,6 +103,7 @@ namespace RainWorldQuiz
             this.Controls.Add(this.lblResult);
             this.Controls.Add(this.btnStart);
             this.Controls.Add(this.txtName);
+            this.pnlHeader.Controls.Add(this.lblTitle);
             this.Controls.Add(this.pnlHeader);
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;

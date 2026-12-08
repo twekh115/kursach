@@ -60,6 +60,7 @@ namespace RainWorldQuiz
             this.lblProgress.ForeColor = Theme.DarkOrange;
             this.lblProgress.Font = new Font(Theme.FontName, 9F, FontStyle.Regular);
             this.lblProgress.Name = "lblProgress";
+            this.lblProgress.Location = new Point(20, 381); // позиция уточняется в Form2_Load под размер формы
             this.lblProgress.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
             //
